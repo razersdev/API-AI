@@ -15,7 +15,13 @@ from openai import (
     APITimeoutError,
     APIStatusError,
 )
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    Field,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 # Persistent Memory Imports
 from database.connection import SessionLocal
@@ -164,16 +170,99 @@ class ChatResponse(BaseModel):
 # ==========================================
 
 class MemoryCreate(BaseModel):
-    content: str
-    category: str
-    importance: int = 1
-    source_conversation_id: str | None = None
+
+    content: str = Field(
+        min_length=1,
+        max_length=5000
+    )
+
+    category: str = Field(
+        min_length=1,
+        max_length=50
+    )
+
+    importance: StrictInt = Field(
+        default=1,
+        ge=1,
+        le=5
+    )
+
+    source_conversation_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100
+    )
+
+    @field_validator(
+        "content",
+        "category",
+        "source_conversation_id",
+        mode="before"
+    )
+    @classmethod
+    def strip_string_fields(cls, value):
+
+        if value is None:
+            return value
+
+        if isinstance(value, str):
+            return value.strip()
+
+        return value
 
 
 class MemoryUpdate(BaseModel):
-    content: str | None = None
-    category: str | None = None
-    importance: int | None = None
+
+    content: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=5000
+    )
+
+    category: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=50
+    )
+
+    importance: StrictInt | None = Field(
+        default=None,
+        ge=1,
+        le=5
+    )
+
+    @field_validator(
+        "content",
+        "category",
+        mode="before"
+    )
+    @classmethod
+    def strip_string_fields(cls, value):
+
+        if value is None:
+            return value
+
+        if isinstance(value, str):
+            return value.strip()
+
+        return value
+
+    @model_validator(mode="after")
+    def validate_update_fields(self):
+
+        if all(
+            getattr(self, field) is None
+            for field in (
+                "content",
+                "category",
+                "importance"
+            )
+        ):
+            raise ValueError(
+                "At least one field must be provided for update."
+            )
+
+        return self
 
 
 class MemoryResponse(BaseModel):
