@@ -36,7 +36,9 @@ Razers AI is a personal AI assistant project built with React, Vite, and FastAPI
   - Retrieve memories.
   - Retrieve a memory by ID.
   - Create a memory.
-  - Update an existing memory.
+  - Update a memory.
+  - Delete a memory.
+- Memory request validation and security rules.
 
 ### Conversation Context Engine — v0.8.1
 
@@ -74,9 +76,11 @@ Razers AI is a personal AI assistant project built with React, Vite, and FastAPI
 - Cross-conversation memory retrieval.
 - Memory retrieval failure handling and graceful fallback.
 
-**Development status:** Core persistent memory implementation completed. Memory storage, retrieval, filtering, prioritization, cross-conversation retrieval, failure handling, and chat integration have been validated.
+**Development status:** COMPLETED.
 
-**Testing:** 6/6 memory testing scenarios passed.
+**Final testing result: 6/6 PASS.**
+
+Memory storage, retrieval, filtering, prioritization, cross-conversation retrieval, failure handling, and chat integration have been validated.
 
 Live OpenAI production behavior with persistent memory remains pending further validation.
 
@@ -90,15 +94,18 @@ The Memory Management module introduces API-level operations for managing stored
 - Retrieve a memory by its unique ID.
 - Create new memories.
 - Update existing memories.
+- Delete existing memories.
 - Memory CRUD repository integration.
 - Memory service integration.
 - Pydantic request and response schemas.
 - Database session handling.
 - HTTP response handling, including `404 Not Found` for missing memory records.
+- Request validation for memory content and categories.
+- Strict importance validation.
+- Source conversation ID validation.
+- Update payload validation.
 
-**Development status:** CH01 — Memory Management Audit and CH02 — Memory CRUD Logic completed. CH03 — Memory Management API is currently in progress.
-
-The API currently supports memory retrieval, creation, and updating. Memory deletion and additional validation and security improvements remain part of the development roadmap.
+**Development status:** CH01, CH02, CH03, and CH04 completed. CH05 — Memory Management Testing is the next development stage.
 
 ## Technology Stack
 
@@ -324,8 +331,7 @@ http://localhost:5173
 | GET | `/memories/{memory_id}` | Retrieve a memory by ID |
 | POST | `/memories` | Create a new memory |
 | PUT | `/memories/{memory_id}` | Update an existing memory |
-
-**Note:** Memory deletion endpoint is not implemented yet.
+| DELETE | `/memories/{memory_id}` | Delete a memory |
 
 ### Chat Request Example
 
@@ -411,12 +417,14 @@ The initial memory model includes:
 
 ### Memory Categories
 
-The initial memory categories are:
+The initial memory categories include:
 
 - `personal`
 - `preference`
 - `project`
 - `knowledge`
+
+Categories are stored as strings. The API validates category length and non-empty values.
 
 ### Memory Retrieval
 
@@ -522,19 +530,118 @@ Example request:
 }
 ```
 
+**Delete Memory**
+
+```http
+DELETE /memories/{memory_id}
+```
+
+Deletes a memory using its unique ID.
+
+The API returns a success response when deletion is completed and `404 Not Found` when the requested memory does not exist.
+
 ### Memory API Schemas
 
 - **MemoryCreate:** Defines the data required to create a memory.
-- **MemoryUpdate:** Defines optional fields for updating an existing memory.
+- **MemoryUpdate:** Defines optional fields for updating a memory.
 - **MemoryResponse:** Defines the memory data returned by the API.
 
-### API Development Status
+### Memory Validation and Security
+
+Memory Management includes request validation to prevent invalid data from entering the memory database.
+
+#### MemoryCreate Validation
+
+| Field | Validation |
+|---|---|
+| `content` | Required, trimmed, 1–5,000 characters |
+| `category` | Required, trimmed, 1–50 characters |
+| `importance` | Strict integer, range 1–5 |
+| `source_conversation_id` | Optional, trimmed, maximum 100 characters when supplied |
+
+#### MemoryUpdate Validation
+
+- All update fields are optional.
+- At least one field must be provided.
+- Content cannot be empty or consist only of whitespace.
+- Category cannot be empty or consist only of whitespace.
+- Importance must be a strict integer between 1 and 5.
+- Boolean and decimal values are rejected for importance.
+- Invalid update requests are rejected with HTTP `422 Unprocessable Entity`.
+
+#### Validation Testing
+
+The following invalid inputs have been tested:
+
+- Empty or whitespace-only content.
+- Content exceeding 5,000 characters.
+- Empty or whitespace-only category.
+- Importance below 1 or above 5.
+- Decimal importance values.
+- Boolean importance values.
+- Empty or whitespace-only source conversation IDs.
+- Source conversation IDs exceeding 100 characters.
+- Empty update payloads.
+- Invalid content, category, and importance values during updates.
+
+Valid memory creation, update, and deletion have also been verified.
+
+### Memory Management API Development Status
 
 - Memory retrieval endpoints: Tested.
 - Memory creation endpoint: Tested.
 - Memory update endpoint: Tested.
-- Memory deletion endpoint: Pending.
-- Additional validation and security: Pending.
+- Memory deletion endpoint: Tested.
+- Missing memory handling: Tested.
+- Memory validation: Tested.
+- Strict importance validation: Tested.
+- Update payload validation: Tested.
+
+## Memory Management Testing
+
+The Memory Management module has undergone regression testing using the existing standalone backend test scripts.
+
+### Regression Test Results
+
+| Test File | Result |
+|---|---|
+| `test_memory_service.py` | 5/5 PASS |
+| `test_repository_crud.py` | 7/7 PASS |
+| `test_memory_persistence.py` | PASS |
+| `test_memory_retrieval.py` | PASS |
+| `test_memory_category.py` | PASS |
+| `test_memory_importance.py` | PASS |
+| `test_memory_failure.py` | PASS |
+| `test_production_memory.py` | PASS |
+| `test_memory_cross_conversation.py` | PASS |
+
+**Regression testing result: 9/9 standalone test scripts passed.**
+
+The existing scripts are executed directly using Python:
+
+```powershell
+python test_memory_service.py
+python test_repository_crud.py
+```
+
+The existing scripts use standalone assertions and are not yet structured as pytest test functions or test classes. Consequently, running `python -m pytest -v` currently collects zero test items.
+
+Syntax validation was also performed:
+
+```powershell
+python -m py_compile main.py
+```
+
+### CH04 Validation Verification
+
+The following operations were verified:
+
+- Invalid memory creation requests return HTTP `422`.
+- Invalid memory update requests return HTTP `422`.
+- Valid memory creation returns HTTP `201`.
+- Valid memory update returns HTTP `200`.
+- Memory deletion returns HTTP `200`.
+- Retrieving a deleted memory returns HTTP `404`.
 
 ## Development Roadmap
 
@@ -578,7 +685,7 @@ Example request:
 - CH05 — CLEAR
 - CH06 — CLEAR
 
-**Final testing result: 6/6 PASS**
+**Final testing result: 6/6 PASS.**
 
 ### CP41 — Memory Management
 
@@ -592,11 +699,11 @@ Example request:
 
 - CH01 — CLEAR
 - CH02 — CLEAR
-- CH03 — ACTIVE
-- CH04 — LOCKED
-- CH05 — LOCKED
+- CH03 — CLEAR
+- CH04 — CLEAR
+- CH05 — NEXT
 
-**Current focus:** Completing the Memory Management API before moving to validation, security, and testing.
+**Current focus:** Memory Management Testing, including final validation, regression coverage, and test organization.
 
 ## Current Development Status
 
@@ -624,22 +731,22 @@ Example request:
 | Importance prioritization | Verified |
 | Cross-conversation retrieval | Verified |
 | Memory failure handling | Verified |
-| Persistent Memory CP40 | Completed — 6/6 tests passed |
+| Persistent Memory CP40 | Completed — 6/6 scenarios passed |
 | Memory retrieval API | Verified |
 | Memory creation API | Verified |
 | Memory update API | Verified |
-| Memory deletion API | Pending |
-| Memory validation & security | Pending |
-| Memory Management testing | Pending |
+| Memory deletion API | Verified |
+| Memory validation and security | Verified |
+| Memory Management regression scripts | 9/9 PASS |
+| Memory Management Testing CP41 CH05 | Next |
 | Live production OpenAI memory validation | Pending |
 | Electron integration | In Development |
 | Docker configuration | Pending |
 
 ## Future Goals
 
-- Complete Memory Management API, including deletion.
-- Memory validation and security improvements.
-- Comprehensive Memory Management testing.
+- Complete Memory Management Testing.
+- Organize existing standalone test scripts into a maintainable automated test suite.
 - Streaming AI responses.
 - Edit and regenerate messages.
 - File upload and document analysis.
@@ -651,4 +758,4 @@ Example request:
 
 ## Repository
 
-GitHub: https://github.com/razersdev/API
+GitHub: https://github.com/razersdev/API-AI
