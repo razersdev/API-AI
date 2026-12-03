@@ -39,6 +39,7 @@ Razers AI is a personal AI assistant project built with React, Vite, and FastAPI
   - Update a memory.
   - Delete a memory.
 - Memory request validation and security rules.
+- Automated Memory Management testing using pytest.
 
 ### Conversation Context Engine — v0.8.1
 
@@ -104,8 +105,15 @@ The Memory Management module introduces API-level operations for managing stored
 - Strict importance validation.
 - Source conversation ID validation.
 - Update payload validation.
+- Automated API integration testing.
+- Memory service testing.
+- Memory repository testing.
 
-**Development status:** CH01, CH02, CH03, and CH04 completed. CH05 — Memory Management Testing is the next development stage.
+**Development status:** COMPLETED. All five chapters (CH01–CH05) are complete.
+
+**Automated test result: 22/22 PASS.**
+
+The pytest suite covers Memory Management API integration, service logic, and repository operations. The existing standalone regression scripts are retained as additional regression checks.
 
 ## Technology Stack
 
@@ -159,6 +167,12 @@ razers-ai/
 │   │   ├── env.py
 │   │   └── script.py.mako
 │   │
+│   ├── tests/
+│   │   ├── conftest.py
+│   │   ├── test_memory_api.py
+│   │   ├── test_memory_service.py
+│   │   └── test_repository.py
+│   │
 │   ├── main.py
 │   ├── requirements.txt
 │   └── alembic.ini
@@ -179,6 +193,7 @@ razers-ai/
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
+├── pytest.ini
 └── README.md
 ```
 
@@ -192,7 +207,6 @@ The local SQLite database is generated locally and should not be committed to th
 
 ```bash
 git clone https://github.com/razersdev/API-AI.git
-
 cd API-AI
 ```
 
@@ -599,9 +613,32 @@ Valid memory creation, update, and deletion have also been verified.
 
 ## Memory Management Testing
 
-The Memory Management module has undergone regression testing using the existing standalone backend test scripts.
+The Memory Management module has been validated with an automated pytest suite and the existing standalone backend regression scripts.
 
-### Regression Test Results
+### Automated Test Suite
+
+The structured pytest suite is located in `backend/tests/`.
+
+| Test Module | Tests | Result |
+|---|---:|---|
+| `test_memory_api.py` | 10 | PASS |
+| `test_memory_service.py` | 5 | PASS |
+| `test_repository.py` | 7 | PASS |
+| **Total** | **22** | **22/22 PASS** |
+
+Run the automated test suite from the repository root:
+
+```powershell
+python -m pytest -v
+```
+
+**Latest result: 22 passed, 33 warnings.**
+
+The warnings are SQLAlchemy deprecation warnings related to `datetime.datetime.utcnow()`. They did not cause test failures.
+
+### Standalone Regression Test Results
+
+The existing standalone regression scripts were also executed and passed.
 
 | Test File | Result |
 |---|---|
@@ -615,22 +652,9 @@ The Memory Management module has undergone regression testing using the existing
 | `test_production_memory.py` | PASS |
 | `test_memory_cross_conversation.py` | PASS |
 
-**Regression testing result: 9/9 standalone test scripts passed.**
+**Standalone regression result: 9/9 scripts passed.**
 
-The existing scripts are executed directly using Python:
-
-```powershell
-python test_memory_service.py
-python test_repository_crud.py
-```
-
-The existing scripts use standalone assertions and are not yet structured as pytest test functions or test classes. Consequently, running `python -m pytest -v` currently collects zero test items.
-
-Syntax validation was also performed:
-
-```powershell
-python -m py_compile main.py
-```
+The original standalone scripts remain available as additional regression checks and were not replaced by the pytest suite.
 
 ### CH04 Validation Verification
 
@@ -642,6 +666,16 @@ The following operations were verified:
 - Valid memory update returns HTTP `200`.
 - Memory deletion returns HTTP `200`.
 - Retrieving a deleted memory returns HTTP `404`.
+
+### CP41 Final Testing Summary
+
+- Automated pytest tests: **22/22 PASS**.
+- Standalone regression scripts: **9/9 PASS**.
+- API integration tests: **10/10 PASS**.
+- Memory service tests: **5/5 PASS**.
+- Repository tests: **7/7 PASS**.
+
+**CP41 Memory Management Testing: COMPLETED.**
 
 ## Development Roadmap
 
@@ -695,15 +729,17 @@ The following operations were verified:
 - CH04 — Memory Validation & Security
 - CH05 — Memory Management Testing
 
-**Current progress:**
+**Status:** COMPLETED
+
+**Final progress:**
 
 - CH01 — CLEAR
 - CH02 — CLEAR
 - CH03 — CLEAR
 - CH04 — CLEAR
-- CH05 — NEXT
+- CH05 — CLEAR
 
-**Current focus:** Memory Management Testing, including final validation, regression coverage, and test organization.
+**Final testing result: 22/22 automated pytest tests passed.**
 
 ## Current Development Status
 
@@ -737,16 +773,17 @@ The following operations were verified:
 | Memory update API | Verified |
 | Memory deletion API | Verified |
 | Memory validation and security | Verified |
-| Memory Management regression scripts | 9/9 PASS |
-| Memory Management Testing CP41 CH05 | Next |
+| Memory Management automated tests | 22/22 PASS |
+| Memory Management standalone regression scripts | 9/9 PASS |
+| Memory Management CP41 | Completed |
 | Live production OpenAI memory validation | Pending |
 | Electron integration | In Development |
 | Docker configuration | Pending |
 
 ## Future Goals
 
-- Complete Memory Management Testing.
-- Organize existing standalone test scripts into a maintainable automated test suite.
+The following items represent future development goals. They have not yet been assigned official checkpoint numbers.
+
 - Streaming AI responses.
 - Edit and regenerate messages.
 - File upload and document analysis.
